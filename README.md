@@ -2,6 +2,65 @@
 
 The public portfolio and Portfolio Studio share one Flutter Web build. Studio at `/admin/dashboard` manages content, design, media, enquiries, and publishing history. The Node.js API checks admin sessions, forwards authorized operations to Supabase, and renders public search and sharing metadata. Postgres stores an editable draft and immutable versions. The public site reads the active published version.
 
+## Admin access
+
+### Local demo
+
+| Item | Value |
+| --- | --- |
+| Sign-in page | [Open the local admin demo](http://127.0.0.1:3003/admin/login) |
+| Username (email) | `admin@example.com` |
+| Password | `test password for fixture` |
+| Public preview | [Open the local portfolio](http://127.0.0.1:3003/) |
+
+The demo uses a local test backend. Edits, uploads, and publishing history reset when the demo server restarts. These credentials are for the demo account only.
+
+If the demo is offline, run these commands from the repository root. Keep the terminal open while you use it.
+
+```sh
+flutter build web --no-web-resources-cdn
+node --input-type=module -e "
+import { handler } from './server/cms.mjs';
+import { serve } from './server/dev.mjs';
+import { fixture } from './test/cms_fixture.mjs';
+const env = { SITE_URL: 'http://127.0.0.1:3003', SUPABASE_SERVICE_ROLE_KEY: 'local-demo' };
+serve(3003, { host: '127.0.0.1', handle: handler({ env, client: fixture() }) });
+"
+```
+
+### Supabase-backed admin
+
+Use `/admin/login` on your configured site. Sign in with the email address and password you assign in Supabase Authentication. Production credentials are set when you create your admin account. Follow [Database and admin account](#database-and-admin-account) to configure it.
+
+## What changed
+
+| Area | Work completed |
+| --- | --- |
+| Public portfolio | Redesigned the Flutter site with Modern Bento as the default for untouched installations. Added responsive project layouts, project details and screenshot galleries, theme-aware styling, and smooth navigation. |
+| Flutter admin dashboard | Rebuilt Portfolio Studio in Flutter Web with a responsive sidebar, overview, search, direct links to each editor, and light and dark dashboard modes. |
+| Content management | Added editors for profile, biography, skills, work experience, projects, education, certifications, resume, contact details, navigation, footer, and social links. Migrated the existing portfolio content. |
+| Appearance Studio | Added six presets, custom theme settings, and live desktop, tablet, and mobile previews. |
+| Layout Builder | Added section visibility, drag-and-drop and keyboard reordering, per-device layouts, and navigation and project layout settings. |
+| Media and enquiries | Added image and PDF uploads, private storage for draft files, and an inbox for contact enquiries. |
+| Publishing | Added private drafts, saved previews, publishing without a rebuild, version history, and restoration of earlier versions. |
+| Security and SEO | Added protected admin routes, password reset, a server-side admin allowlist, editable page metadata, a sitemap, and crawler rules. |
+| Deployment | Added Supabase migrations, a GitHub checks workflow, Vercel routing and build configuration, and backup and rollback steps. |
+
+## Where to find things
+
+| What you want to do | Admin route |
+| --- | --- |
+| See the overview and recent publishing activity | `/admin/dashboard` |
+| Edit your profile or projects | `/admin/profile` or `/admin/projects` |
+| Switch themes or preview a device size | `/admin/appearance` |
+| Reorder, show, or hide sections | `/admin/layout` |
+| Upload a resume or manage media | `/admin/resume` or `/admin/media` |
+| Read contact enquiries | `/admin/contact` |
+| Update search and social sharing details | `/admin/seo` |
+| Restore an earlier published version | `/admin/history` |
+
+The Flutter release build, analysis, six widget tests, and seven API tests passed. Local PostgreSQL checks covered the migrations. Browser checks with the test backend covered sign-in, live preview, draft saving, publishing, resume upload, and mobile navigation. Production deployment and live password-reset delivery still require a connected Supabase project and hosting.
+
 ## Local development
 
 Use Flutter 3.44.1, Node.js 22, and the Supabase CLI. A local Supabase stack also requires Docker.
