@@ -311,10 +311,10 @@ export function handler({ env = settings, client = connect(env), indexFile = new
           if (url.pathname.replace(/\/$/, '') === '/admin') return redirect(res, '/admin/dashboard');
         }
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-        res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://fonts.gstatic.com; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://fonts.gstatic.com; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
         const html = await readFile(indexFile, 'utf8');
         return send(res, 200, html.replace(/<!-- CMS_HEAD_START -->[\s\S]*?<!-- CMS_HEAD_END -->/,
-          '<title>Portfolio Studio</title><meta name="robots" content="noindex,nofollow">'), 'text/html; charset=utf-8');
+          '<title>Portfolio Studio</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.png">'), 'text/html; charset=utf-8');
       }
       if (!client && env.VERCEL) fail(503, 'Connect the Supabase project to use the CMS.');
       if (route === 'public' && method === 'GET') {

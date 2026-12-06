@@ -62,6 +62,7 @@ test('all protected Flutter routes use the no-index app shell and auth routes re
   await login();
   const admin = await request('admin-page');
   assert.equal(admin.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.match(admin.headers.get('content-security-policy'), /connect-src [^;]*blob:/);
   assert.match(await admin.text(), /<title>Portfolio Studio<\/title>/);
 });
 

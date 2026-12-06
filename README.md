@@ -14,6 +14,8 @@ flutter build web --no-web-resources-cdn
 npm run dev
 ```
 
+If an existing checkout has a cached web build from before the Studio upgrade, run `flutter clean` before rebuilding so Flutter regenerates its web plugin registrations.
+
 Before starting Node, copy `.env.example` to `.env` and fill in the values from your local Supabase instance. Open `http://localhost:3000`. Use the same origin in the browser and in `SITE_URL`. With the Supabase variables empty, the local server serves the migrated portfolio with an email contact fallback.
 
 | Environment variable | Value |
