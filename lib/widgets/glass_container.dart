@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../core/constants/colors.dart';
+import '../core/theme/app_theme.dart';
 
 class GlassContainer extends StatefulWidget {
   final Widget child;
@@ -8,7 +8,7 @@ class GlassContainer extends StatefulWidget {
   final double? height;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
-  final double borderRadius;
+  final double? borderRadius;
   final bool enableHover;
 
   const GlassContainer({
@@ -18,7 +18,7 @@ class GlassContainer extends StatefulWidget {
     this.height,
     this.padding,
     this.margin,
-    this.borderRadius = 24.0,
+    this.borderRadius,
     this.enableHover = true,
   });
 
@@ -31,50 +31,56 @@ class _GlassContainerState extends State<GlassContainer> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = PortfolioTheme.of(context);
+    final radius = BorderRadius.circular(widget.borderRadius ?? theme.radius);
+    final effects = theme.animated && !MediaQuery.disableAnimationsOf(context);
     return MouseRegion(
-      onEnter: (_) => widget.enableHover ? setState(() => _isHovered = true) : null,
-      onExit: (_) => widget.enableHover ? setState(() => _isHovered = false) : null,
+      onEnter: (_) =>
+          widget.enableHover ? setState(() => _isHovered = true) : null,
+      onExit: (_) =>
+          widget.enableHover ? setState(() => _isHovered = false) : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: effects ? theme.duration() : Duration.zero,
         curve: Curves.easeOutCubic,
-        transform: Matrix4.identity()
-          ..scale(_isHovered ? 1.02 : 1.0)
-          ..translate(0.0, _isHovered ? -8.0 : 0.0),
+        transform: Matrix4.translationValues(
+          0,
+          effects && _isHovered ? -8 : 0,
+          0,
+        ),
         width: widget.width,
         height: widget.height,
         margin: widget.margin,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-          boxShadow: _isHovered
+          borderRadius: radius,
+          boxShadow: !theme.shadows
+              ? []
+              : _isHovered
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.3),
+                    color: theme.primary.withValues(alpha: .3),
                     blurRadius: 30,
                     spreadRadius: 2,
                     offset: const Offset(0, 10),
-                  )
+                  ),
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
+                    color: Colors.black.withValues(alpha: .2),
                     blurRadius: 15,
                     offset: const Offset(0, 8),
-                  )
+                  ),
                 ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
+          borderRadius: radius,
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0),
             child: Container(
               padding: widget.padding,
               decoration: BoxDecoration(
-                color: AppColors.glassBackground,
-                borderRadius: BorderRadius.circular(widget.borderRadius),
-                border: Border.all(
-                  color: AppColors.glassBorder,
-                  width: 1.0,
-                ),
+                color: theme.glass,
+                borderRadius: radius,
+                border: Border.all(color: theme.border, width: 1.0),
               ),
               child: widget.child,
             ),

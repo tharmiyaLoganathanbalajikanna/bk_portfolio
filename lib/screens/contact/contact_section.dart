@@ -1,101 +1,234 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../../core/constants/colors.dart';
-import '../../widgets/section_heading.dart';
-import '../../widgets/glass_container.dart';
+import '../../cms/content.dart';
+import '../../core/theme/app_theme.dart';
 import '../../widgets/animated_hover_button.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/portfolio_media.dart';
+import '../../widgets/section_heading.dart';
 
-class ContactSection extends StatelessWidget {
-  const ContactSection({super.key});
+class ContactSection extends StatefulWidget {
+  const ContactSection({
+    super.key,
+    required this.details,
+    required this.section,
+    required this.live,
+    required this.preview,
+  });
+  final Json details;
+  final Json section;
+  final bool live;
+  final bool preview;
+
+  @override
+  State<ContactSection> createState() => _ContactSectionState();
+}
+
+class _ContactSectionState extends State<ContactSection> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _message = TextEditingController();
+  bool _sending = false;
+  String? _notice;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending || !_form.currentState!.validate()) return;
+    if (widget.preview) {
+      setState(
+        () => _notice = 'This is a preview. Your enquiry was not submitted.',
+      );
+      return;
+    }
+    if (!widget.live) {
+      final to = widget.details.text('email');
+      if (to.isNotEmpty) {
+        final link =
+            'mailto:$to?subject=${Uri.encodeComponent('Portfolio enquiry from ${_name.text}')}&body=${Uri.encodeComponent('${_message.text}\n\n${_email.text}')}';
+        await openPortfolioLink(context, link);
+      }
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _notice = null;
+    });
+    try {
+      await PortfolioContent.enquire({
+        'name': _name.text,
+        'email': _email.text,
+        'message': _message.text,
+      });
+      if (!mounted) return;
+      for (final controller in [_name, _email, _message]) {
+        controller.clear();
+      }
+      setState(() => _notice = 'Message sent.');
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _notice = error is StateError
+              ? error.message
+              : 'Message could not be sent. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SectionHeading(title: 'Contact Me'),
-              const SizedBox(height: 20),
-              Text(
-                "Have a project in mind? Let's talk.",
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 60),
+    final theme = PortfolioTheme.of(context);
+    final email = widget.details.text('email');
+    final phone = widget.details.text('phone');
+    final location = widget.details.text('location');
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: theme.spacing, horizontal: 20),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: SectionPresentation.width(context, 800),
+        ),
+        child: Column(
+          children: [
+            SectionHeading(
+              title: widget.section.text('title'),
+              description: widget.section.text('description'),
+              centered: true,
+            ),
+            if (widget.details['form'] == true &&
+                (widget.live || widget.preview || email.isNotEmpty)) ...[
+              const SizedBox(height: 56),
               GlassContainer(
-                padding: const EdgeInsets.all(40),
-                child: Column(
-                  children: [
-                    _buildTextField(label: 'Name', icon: Icons.person_outline),
-                    const SizedBox(height: 20),
-                    _buildTextField(label: 'Email', icon: Icons.email_outlined),
-                    const SizedBox(height: 20),
-                    _buildTextField(label: 'Message', icon: Icons.message_outlined, maxLines: 5),
-                    const SizedBox(height: 32),
-                    AnimatedHoverButton(
-                      text: 'Send Message',
-                      icon: Icons.send,
-                      onPressed: () => launchUrl(Uri.parse('mailto:balajikanna456@gmail.com')),
-                    ),
-                  ],
+                padding: const EdgeInsets.all(24),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    children: [
+                      _field('Name', Icons.person_outline, _name, 100),
+                      const SizedBox(height: 12),
+                      _field(
+                        'Email',
+                        Icons.email_outlined,
+                        _email,
+                        254,
+                        email: true,
+                      ),
+                      const SizedBox(height: 12),
+                      _field(
+                        'Message',
+                        Icons.message_outlined,
+                        _message,
+                        4000,
+                        lines: 5,
+                      ),
+                      const SizedBox(height: 24),
+                      if (_sending)
+                        const CircularProgressIndicator(
+                          semanticsLabel: 'Sending message',
+                        )
+                      else
+                        AnimatedHoverButton(
+                          text: 'Send Message',
+                          icon: Icons.send,
+                          onPressed: _submit,
+                        ),
+                      if (_notice != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(_notice!, textAlign: TextAlign.center),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 60),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 30,
-                runSpacing: 16,
-                children: [
-                  _contactDetail(Icons.email_outlined, 'balajikanna456@gmail.com'),
-                  _contactDetail(Icons.phone_outlined, '+91 6369364630'),
-                  _contactDetail(Icons.location_on_outlined, 'Bangalore, India'),
-                ],
-              ),
             ],
-          ),
+            const SizedBox(height: 32),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                if (email.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => openPortfolioLink(
+                      context,
+                      Uri(scheme: 'mailto', path: email).toString(),
+                    ),
+                    icon: const Icon(Icons.email_outlined),
+                    label: Text(email),
+                  ),
+                if (phone.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => openPortfolioLink(
+                      context,
+                      Uri(
+                        scheme: 'tel',
+                        path: phone.replaceAll(RegExp(r'[^+0-9]'), ''),
+                      ).toString(),
+                    ),
+                    icon: const Icon(Icons.phone_outlined),
+                    label: Text(phone),
+                  ),
+                if (location.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(location),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildTextField({required String label, required IconData icon, int maxLines = 1}) {
+  Widget _field(
+    String label,
+    IconData icon,
+    TextEditingController controller,
+    int limit, {
+    bool email = false,
+    int lines = 1,
+  }) {
+    final theme = PortfolioTheme.of(context);
     return TextFormField(
-      maxLines: maxLines,
-      style: const TextStyle(color: AppColors.textHeading),
+      controller: controller,
+      keyboardType: email ? TextInputType.emailAddress : TextInputType.text,
+      maxLines: lines,
+      maxLength: limit,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textBody),
-        prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
+        prefixIcon: Icon(icon),
+        counterText: '',
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: theme.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderRadius: BorderRadius.circular(theme.radius / 2),
         ),
       ),
-    );
-  }
-
-  Widget _contactDetail(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: AppColors.primary, size: 20),
-        const SizedBox(width: 8),
-        Text(text, style: const TextStyle(color: AppColors.textBody, fontSize: 15)),
-      ],
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Enter your ${label.toLowerCase()}.';
+        }
+        if (email &&
+            !RegExp(
+              r'^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$',
+            ).hasMatch(value.trim())) {
+          return 'Enter a valid email address.';
+        }
+        return null;
+      },
     );
   }
 }

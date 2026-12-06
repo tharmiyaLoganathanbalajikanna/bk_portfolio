@@ -1,3 +1,5 @@
+import '../cms/content.dart';
+
 class Experience {
   final String company;
   final String role;
@@ -14,4 +16,13 @@ class Experience {
     this.achievements = const [],
     this.responsibilities = const [],
   });
+
+  factory Experience.fromJson(Json item) => Experience(
+    company: item.text('company'),
+    role: item.text('role'),
+    duration: item.text('duration'),
+    projects: item.strings('projects'),
+    achievements: item.strings('achievements'),
+    responsibilities: item.strings('responsibilities'),
+  );
 }

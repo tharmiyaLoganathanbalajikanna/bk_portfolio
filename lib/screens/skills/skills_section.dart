@@ -1,42 +1,75 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/colors.dart';
+import '../../cms/content.dart';
+import '../../core/theme/app_theme.dart';
 import '../../widgets/section_heading.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 class SkillsSection extends StatelessWidget {
-  SkillsSection({super.key});
-
-  final List<String> skills = [
-    'Flutter', 'Dart', 'Firebase', 'Supabase', 'SQLite', 'REST API',
-    'GetX', 'BLE', 'Git', 'GitHub', 'Figma', 'Android', 'QA Testing'
-  ];
+  const SkillsSection({
+    super.key,
+    required this.content,
+    required this.section,
+  });
+  final PortfolioContent content;
+  final Json section;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeading(title: 'Skills'),
-              const SizedBox(height: 60),
-              AnimationLimiter(
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: AnimationConfiguration.toStaggeredList(
-                    duration: const Duration(milliseconds: 500),
-                    childAnimationBuilder: (widget) => SlideAnimation(
-                      horizontalOffset: 50.0,
-                      child: FadeInAnimation(child: widget),
-                    ),
-                    children: skills.map((skill) => SkillPill(skill: skill)).toList(),
-                  ),
+    final theme = PortfolioTheme.of(context);
+    final skills = content.visible('skills');
+    final categories = content.visible('skillCategories');
+    Widget pills(String category) {
+      final children = [
+        for (final item in skills.where(
+          (item) => item.text('category') == category,
+        ))
+          SkillPill(skill: item.text('name')),
+      ];
+      return Wrap(
+        spacing: 16,
+        runSpacing: 16,
+        children: !theme.animated || MediaQuery.disableAnimationsOf(context)
+            ? children
+            : AnimationConfiguration.toStaggeredList(
+                duration: theme.duration(500),
+                childAnimationBuilder: (child) => SlideAnimation(
+                  horizontalOffset: 40,
+                  child: FadeInAnimation(child: child),
                 ),
+                children: children,
               ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: theme.spacing, horizontal: 20),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: SectionPresentation.width(context, 1000),
+        ),
+        child: AnimationLimiter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeading(
+                title: section.text('title'),
+                description: section.text('description'),
+              ),
+              const SizedBox(height: 52),
+              pills(''),
+              for (final category in categories.where(
+                (category) => skills.any(
+                  (item) => item.text('category') == category.text('id'),
+                ),
+              )) ...[
+                const SizedBox(height: 24),
+                Text(
+                  category.text('name'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                pills(category.text('id')),
+              ],
             ],
           ),
         ),
@@ -46,37 +79,39 @@ class SkillsSection extends StatelessWidget {
 }
 
 class SkillPill extends StatefulWidget {
-  final String skill;
   const SkillPill({super.key, required this.skill});
+  final String skill;
   @override
   State<SkillPill> createState() => _SkillPillState();
 }
 
 class _SkillPillState extends State<SkillPill> {
-  bool _isHovered = false;
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
+    final theme = PortfolioTheme.of(context);
+    final onPrimary =
+        ThemeData.estimateBrightnessForColor(theme.primary) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
     return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: theme.duration(200),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         decoration: BoxDecoration(
-          color: _isHovered ? AppColors.primary : AppColors.glassBackground,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _isHovered ? AppColors.secondary : AppColors.glassBorder),
-          boxShadow: _isHovered
-              ? [BoxShadow(color: AppColors.primary.withOpacity(0.5), blurRadius: 12, spreadRadius: 2)]
-              : [],
+          color: _hover ? theme.primary : theme.glass,
+          borderRadius: BorderRadius.circular(theme.radius),
+          border: Border.all(color: _hover ? theme.secondary : theme.border),
         ),
         child: Text(
           widget.skill,
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: _isHovered ? Colors.white : AppColors.textBody,
-                fontWeight: FontWeight.w600,
-              ),
+            color: _hover ? onPrimary : theme.text,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

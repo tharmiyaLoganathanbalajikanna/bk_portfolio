@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import '../core/constants/colors.dart';
+import '../core/theme/app_theme.dart';
 
-class AnimatedHoverButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onPressed;
-  final bool isPrimary;
-  final IconData? icon;
-
+class AnimatedHoverButton extends StatelessWidget {
   const AnimatedHoverButton({
     super.key,
     required this.text,
@@ -14,79 +9,70 @@ class AnimatedHoverButton extends StatefulWidget {
     this.isPrimary = true,
     this.icon,
   });
-
-  @override
-  State<AnimatedHoverButton> createState() => _AnimatedHoverButtonState();
-}
-
-class _AnimatedHoverButtonState extends State<AnimatedHoverButton> {
-  bool _isHovered = false;
+  final String text;
+  final VoidCallback onPressed;
+  final bool isPrimary;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.identity()..scale(_isHovered ? 1.04 : 1.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          gradient: widget.isPrimary
-              ? const LinearGradient(
-                  colors: [AppColors.primary, AppColors.secondary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: widget.isPrimary ? null : Colors.transparent,
-          border: widget.isPrimary
-              ? null
-              : Border.all(color: AppColors.glassBorder, width: 1.5),
-          boxShadow: _isHovered && widget.isPrimary
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.5),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 8),
-                  )
-                ]
-              : _isHovered && !widget.isPrimary
-                  ? [
-                      BoxShadow(
-                        color: Colors.white.withOpacity(0.1),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      )
-                    ]
-                  : [],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(30),
-            onTap: widget.onPressed,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.icon != null) ...[
-                    Icon(widget.icon, color: Colors.white, size: 20),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    widget.text,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                        ),
+    final theme = PortfolioTheme.of(context);
+    final button = theme.settings['button'];
+    final filled = isPrimary && button != 'outline';
+    final contrast =
+        ThemeData.estimateBrightnessForColor(theme.primary) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    final gradient = filled && button == 'gradient';
+    final foreground = gradient
+        ? Colors.black
+        : filled
+        ? contrast
+        : theme.heading;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(theme.radius),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(theme.radius),
+        gradient: gradient
+            ? LinearGradient(
+                colors: [
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: .28),
+                    theme.primary,
+                  ),
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: .28),
+                    theme.secondary,
                   ),
                 ],
-              ),
-            ),
-          ),
+              )
+            : null,
+      ),
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          shape: shape,
+          foregroundColor: foreground,
+          backgroundColor: filled && !gradient
+              ? theme.primary
+              : Colors.transparent,
+          side: BorderSide(color: filled ? Colors.transparent : theme.border),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          animationDuration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : theme.duration(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 20),
+              const SizedBox(width: 8),
+            ],
+            Flexible(child: Text(text)),
+          ],
         ),
       ),
     );

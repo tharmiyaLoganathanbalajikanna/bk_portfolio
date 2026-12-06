@@ -1,12 +1,11 @@
 {
-    "name": "bk_portfolio",
-    "short_name": "bk_portfolio",
-    "start_url": ".",
+    "name": "Balaji Kanna Portfolio",
+    "short_name": "BK Portfolio",
+    "start_url": "/",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#070B14",
+    "theme_color": "#070B14",
+    "description": "Balaji Kanna's Flutter development and QA portfolio.",
     "prefer_related_applications": false,
     "icons": [
         {

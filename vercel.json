@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "true",
+  "buildCommand": "bash server/build-web.sh",
+  "outputDirectory": "build/web",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "{assets/portfolio.json,build/web/index.html,web/cms/index.html,web/cms/schema.mjs}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index?route=page" },
+    { "source": "/admin/preview", "destination": "/api/index?route=preview-page" },
+    { "source": "/admin", "destination": "/api/index?route=admin-page" },
+    { "source": "/admin/:page(login|forgot|reset)", "destination": "/cms/index.html" },
+    { "source": "/api/cms/:path*", "destination": "/api/index?route=:path*" },
+    { "source": "/media/:id", "destination": "/api/index?route=media/:id" },
+    { "source": "/robots.txt", "destination": "/api/index?route=robots.txt" },
+    { "source": "/sitemap.xml", "destination": "/api/index?route=sitemap.xml" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ]
+}

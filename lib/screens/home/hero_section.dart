@@ -1,98 +1,166 @@
-import 'package:flutter/material.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';
-import 'package:responsive_framework/responsive_framework.dart';
-import '../../core/constants/colors.dart';
+import 'package:flutter/material.dart';
+import '../../cms/content.dart';
+import '../../core/theme/app_theme.dart';
 import '../../widgets/animated_hover_button.dart';
+import '../../widgets/portfolio_media.dart';
 
 class HeroSection extends StatelessWidget {
-  const HeroSection({super.key});
+  const HeroSection({
+    super.key,
+    required this.content,
+    required this.section,
+    this.onContact,
+    this.centered = false,
+  });
+  final PortfolioContent content;
+  final Json section;
+  final VoidCallback? onContact;
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
-    bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 800),
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 100,
-        vertical: 80,
-      ),
-      child: Center(
-        child: _buildTextContent(context, isMobile),
-      ),
-    );
-  }
-
-  Widget _buildTextContent(BuildContext context, bool isMobile) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          "Hello 👋 I'm",
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: AppColors.secondary,
-            fontWeight: FontWeight.w400,
+    final theme = PortfolioTheme.of(context);
+    final typography = Theme.of(context).textTheme;
+    final profile = content.group('profile');
+    final hero = content.group('hero');
+    final layout = theme.settings.text('hero');
+    final alignCenter = centered || layout == 'centered';
+    final photo = profile.text('photo');
+    final resume = profile.text('resume');
+    final titles = profile.strings('titles');
+    final animate = theme.animated && !MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mobile = constraints.maxWidth <= 600;
+        final split =
+            layout == 'split' &&
+            !alignCenter &&
+            photo.isNotEmpty &&
+            constraints.maxWidth >= 860;
+        final avatar = SizedBox(
+          width: split ? 260 : 124,
+          height: split ? 260 : 124,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(theme.radius),
+            child: PortfolioImage(photo, label: profile.text('name')),
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          "BALAJI KANNA T L",
-          style: Theme.of(context).textTheme.displayLarge?.copyWith(
-            fontSize: isMobile ? 52 : 72,
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 60,
-          child: AnimatedTextKit(
-            repeatForever: true,
-            animatedTexts: [
-              TypewriterAnimatedText(
-                'Flutter Developer',
-                textStyle: Theme.of(context).textTheme.displayMedium!.copyWith(
-                  color: AppColors.primary,
-                ),
-                speed: const Duration(milliseconds: 100),
-              ),
-              TypewriterAnimatedText(
-                'QA Engineer',
-                textStyle: Theme.of(context).textTheme.displayMedium!.copyWith(
-                  color: AppColors.primary,
-                ),
-                speed: const Duration(milliseconds: 100),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Text(
-            "Building high-performance Flutter applications with beautiful UI, scalable architecture, and seamless user experiences.",
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              height: 1.6,
-            ),
-          ),
-        ),
-        const SizedBox(height: 48),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+        );
+        final text = Column(
+          crossAxisAlignment: alignCenter
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedHoverButton(
-              text: 'Download Resume',
-              icon: Icons.download,
-              onPressed: () {},
+            if (photo.isNotEmpty && !split) ...[
+              avatar,
+              const SizedBox(height: 24),
+            ],
+            if (section.text('title') != 'Hero')
+              Text(section.text('title'), style: typography.titleMedium),
+            Text(
+              hero.text('greeting'),
+              style: typography.titleLarge?.copyWith(
+                color: theme.readable(theme.secondary),
+                fontWeight: FontWeight.w400,
+              ),
             ),
-            AnimatedHoverButton(
-              text: 'Contact Me',
-              isPrimary: false,
-              onPressed: () {},
+            const SizedBox(height: 16),
+            Text(
+              profile.text('name').toUpperCase(),
+              textAlign: alignCenter ? TextAlign.center : TextAlign.start,
+              style: typography.displayLarge?.copyWith(
+                fontSize:
+                    typography.displayLarge!.fontSize! * (mobile ? .72 : 1),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (titles.isNotEmpty)
+              animate
+                  ? AnimatedTextKit(
+                      key: ValueKey(titles.join('|')),
+                      repeatForever: true,
+                      animatedTexts: titles
+                          .map(
+                            (title) => TypewriterAnimatedText(
+                              title,
+                              textAlign: alignCenter
+                                  ? TextAlign.center
+                                  : TextAlign.start,
+                              textStyle: typography.displayMedium!.copyWith(
+                                color: theme.readable(theme.primary),
+                              ),
+                              speed: theme.duration(100),
+                            ),
+                          )
+                          .toList(),
+                    )
+                  : Text(
+                      titles.join(' / '),
+                      textAlign: alignCenter
+                          ? TextAlign.center
+                          : TextAlign.start,
+                      style: typography.displayMedium?.copyWith(
+                        color: theme.readable(theme.primary),
+                      ),
+                    ),
+            const SizedBox(height: 24),
+            Text(
+              hero.text('description'),
+              style: typography.bodyLarge,
+              textAlign: alignCenter ? TextAlign.center : TextAlign.start,
+            ),
+            if (section.text('description').isNotEmpty)
+              Text(section.text('description'), style: typography.bodyMedium),
+            const SizedBox(height: 40),
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              alignment: alignCenter
+                  ? WrapAlignment.center
+                  : WrapAlignment.start,
+              children: [
+                if (resume.isNotEmpty)
+                  AnimatedHoverButton(
+                    text: hero.text('resumeLabel'),
+                    icon: Icons.download,
+                    onPressed: () => openPortfolioLink(context, resume),
+                  ),
+                if (onContact != null)
+                  AnimatedHoverButton(
+                    text: hero.text('contactLabel'),
+                    isPrimary: false,
+                    onPressed: onContact!,
+                  ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+        return Container(
+          constraints: BoxConstraints(minHeight: mobile ? 570 : 730),
+          padding: EdgeInsets.symmetric(
+            horizontal: mobile ? 20 : 48,
+            vertical: theme.spacing * .8,
+          ),
+          child: Center(
+            child: split
+                ? ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: Row(
+                      children: [
+                        Expanded(child: text),
+                        const SizedBox(width: 40),
+                        avatar,
+                      ],
+                    ),
+                  )
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 740),
+                    child: text,
+                  ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../core/constants/colors.dart';
+import '../core/theme/app_theme.dart';
 
 class AuroraBackground extends StatelessWidget {
   final Widget child;
@@ -9,8 +9,12 @@ class AuroraBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = PortfolioTheme.of(context);
+    if (!theme.gradient) {
+      return ColoredBox(color: theme.background, child: child);
+    }
     return Container(
-      color: AppColors.background,
+      color: theme.background,
       child: Stack(
         children: [
           // Blue Glow
@@ -22,7 +26,7 @@ class AuroraBackground extends StatelessWidget {
               height: 600,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(0.20),
+                color: theme.primary.withValues(alpha: 0.20),
               ),
             ),
           ),
@@ -35,7 +39,7 @@ class AuroraBackground extends StatelessWidget {
               height: 600,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.accent.withOpacity(0.15),
+                color: theme.accent.withValues(alpha: 0.15),
               ),
             ),
           ),

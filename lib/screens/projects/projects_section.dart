@@ -1,163 +1,200 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:responsive_framework/responsive_framework.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../../core/constants/colors.dart';
-import '../../widgets/section_heading.dart';
+import '../../cms/content.dart';
+import '../../core/theme/app_theme.dart';
 import '../../widgets/glass_container.dart';
-import '../../controllers/portfolio_controller.dart';
-import '../../models/project.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import '../../widgets/portfolio_media.dart';
+import '../../widgets/section_heading.dart';
 
 class ProjectsSection extends StatelessWidget {
-  final PortfolioController controller = Get.find<PortfolioController>();
-
-  ProjectsSection({super.key});
+  const ProjectsSection({
+    super.key,
+    required this.items,
+    required this.section,
+    required this.wide,
+  });
+  final List<Json> items;
+  final Json section;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
-    int crossAxisCount = isMobile ? 1 : 2;
-    if (ResponsiveBreakpoints.of(context).isDesktop) crossAxisCount = 3;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeading(title: 'Projects'),
-              const SizedBox(height: 60),
-              AnimationLimiter(
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 30,
-                    mainAxisSpacing: 30,
-                    childAspectRatio: 0.75,
-                  ),
-                  itemCount: controller.projects.length,
-                  itemBuilder: (context, index) {
-                    return AnimationConfiguration.staggeredGrid(
-                      position: index,
-                      duration: const Duration(milliseconds: 500),
-                      columnCount: crossAxisCount,
-                      child: SlideAnimation(
-                        verticalOffset: 50.0,
-                        child: FadeInAnimation(
-                          child: _ProjectCardHoverWrapper(project: controller.projects[index]),
+    final theme = PortfolioTheme.of(context);
+    final device = ResponsiveBreakpoints.of(context);
+    final key = device.isMobile
+        ? 'mobileColumns'
+        : !device.isDesktop
+        ? 'tabletColumns'
+        : 'desktopColumns';
+    final preferred = theme.settings[key] as int;
+    final ordered = [
+      ...items.where((item) => item['featured'] == true),
+      ...items.where((item) => item['featured'] != true),
+    ];
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: theme.spacing, horizontal: 20),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: wide ? 1420 : 1200),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeading(
+              title: section.text('title'),
+              description: section.text('description'),
+            ),
+            const SizedBox(height: 54),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 24.0;
+                final count = preferred.clamp(
+                  1,
+                  ((constraints.maxWidth + gap) / 185).floor().clamp(1, 4),
+                );
+                final width =
+                    (constraints.maxWidth - gap * (count - 1)) / count;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final project in ordered)
+                      SizedBox(
+                        width: width,
+                        child: _ProjectCard(
+                          key: ValueKey(project.text('id')),
+                          project: project,
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ProjectCardHoverWrapper extends StatefulWidget {
-  final Project project;
-  const _ProjectCardHoverWrapper({required this.project});
-
-  @override
-  State<_ProjectCardHoverWrapper> createState() => _ProjectCardHoverWrapperState();
-}
-
-class _ProjectCardHoverWrapperState extends State<_ProjectCardHoverWrapper> {
-  bool _isHovered = false;
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({super.key, required this.project});
+  final Json project;
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.identity()..scale(_isHovered ? 1.03 : 1.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: _isHovered
-              ? [BoxShadow(color: AppColors.primary.withOpacity(0.4), blurRadius: 30, offset: const Offset(0, 10))]
-              : [],
-        ),
-        child: GlassContainer(
-          padding: const EdgeInsets.all(24),
-          enableHover: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = PortfolioTheme.of(context);
+    final title = project.text('title');
+    final screenshots = project.strings('screenshots');
+    final demo = project.text('demo');
+    final github = project.text('github');
+    return GlassContainer(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.55,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(theme.radius * .7),
+              child: ColoredBox(
+                color: theme.surface,
+                child: PortfolioImage(
+                  screenshots.isEmpty ? '' : screenshots.first,
+                  label: '$title screenshot',
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (project['featured'] == true)
+            Text(
+              'Featured',
+              style: TextStyle(
+                color: theme.readable(theme.accent),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(
-                flex: 4,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    color: AppColors.surface,
-                    width: double.infinity,
-                    child: Center(
-                      child: Icon(Icons.image, size: 60, color: AppColors.textBody.withOpacity(0.3)),
-                    ),
+              for (final technology in project.strings('technologies'))
+                Text(
+                  technology,
+                  style: TextStyle(
+                    color: theme.readable(theme.primary),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                widget.project.title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: widget.project.technologies.take(3).map((t) => Text(
-                  t,
-                  style: const TextStyle(color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.bold),
-                )).toList(),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  widget.project.description,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.visibility, size: 16),
-                    label: const Text('Live Demo'),
-                    style: TextButton.styleFrom(foregroundColor: AppColors.secondary),
-                    onPressed: () {
-                       if(widget.project.liveDemoUrl != null) launchUrl(Uri.parse(widget.project.liveDemoUrl!));
-                    },
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const FaIcon(FontAwesomeIcons.github, size: 20),
-                    color: AppColors.textBody,
-                    onPressed: () {
-                       if(widget.project.githubUrl != null) launchUrl(Uri.parse(widget.project.githubUrl!));
-                    },
-                  ),
-                ],
-              )
             ],
           ),
+          const SizedBox(height: 12),
+          Text(
+            project.text('description'),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (project.strings('features').isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              project.strings('features').join(' · '),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+          if (screenshots.isNotEmpty || demo.isNotEmpty || github.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              children: [
+                if (screenshots.isNotEmpty)
+                  TextButton(
+                    onPressed: () => _gallery(context, title, screenshots),
+                    child: const Text('Screenshots'),
+                  ),
+                if (demo.isNotEmpty)
+                  TextButton(
+                    onPressed: () => openPortfolioLink(context, demo),
+                    child: const Text('Live Demo'),
+                  ),
+                if (github.isNotEmpty)
+                  TextButton(
+                    onPressed: () => openPortfolioLink(context, github),
+                    child: const Text('Source Code'),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _gallery(BuildContext context, String title, List<String> screenshots) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 620,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: screenshots.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => AspectRatio(
+              aspectRatio: 1.5,
+              child: PortfolioImage(
+                screenshots[index],
+                label: '$title screenshot ${index + 1}',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }
