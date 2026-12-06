@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bk_portfolio/cms/content.dart';
 import 'package:bk_portfolio/core/theme/app_theme.dart';
 import 'package:bk_portfolio/main.dart';
+import 'package:bk_portfolio/screens/contact/contact_section.dart';
 import 'package:bk_portfolio/screens/home/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('contact details are centered on one row and wrap on mobile', (
+    tester,
+  ) async {
+    const desktop = Size(1280, 850);
+    const mobile = Size(390, 850);
+    await tester.binding.setSurfaceSize(desktop);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final draft = content();
+    final details = draft.group('contact');
+    details.addAll({
+      'email': 'dev@site.test',
+      'phone': '+1 555 0100',
+      'location': 'Bangalore',
+    });
+    await tester.pumpWidget(MyApp(initialContent: draft));
+    await tester.pumpAndSettle();
+
+    Finder label(String key) => find.descendant(
+      of: find.byType(ContactSection),
+      matching: find.text(details.text(key)),
+    );
+
+    double centerY(Finder finder) => tester.getCenter(finder).dy;
+
+    final email = label('email');
+    final phone = label('phone');
+    final location = label('location');
+    expect(centerY(phone), closeTo(centerY(email), 0.5));
+    expect(centerY(location), closeTo(centerY(email), 0.5));
+
+    await tester.binding.setSurfaceSize(mobile);
+    await tester.pumpAndSettle();
+    expect(centerY(location), greaterThan(centerY(email)));
+    for (final finder in [email, phone, location]) {
+      final rect = tester.getRect(finder);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(mobile.width));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('section order and visibility use the draft and theme palette', (
     tester,

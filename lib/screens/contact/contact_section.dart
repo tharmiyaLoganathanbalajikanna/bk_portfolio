@@ -90,6 +90,7 @@ class _ContactSectionState extends State<ContactSection> {
     final email = widget.details.text('email');
     final phone = widget.details.text('phone');
     final location = widget.details.text('location');
+    final contactLabel = Theme.of(context).textTheme.labelLarge;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: theme.spacing, horizontal: 20),
       child: ConstrainedBox(
@@ -156,6 +157,7 @@ class _ContactSectionState extends State<ContactSection> {
             const SizedBox(height: 32),
             Wrap(
               alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
               runSpacing: 12,
               children: [
@@ -182,8 +184,15 @@ class _ContactSectionState extends State<ContactSection> {
                   ),
                 if (location.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text(location),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      location,
+                      style: contactLabel?.copyWith(
+                        color: theme.text,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
               ],
             ),
