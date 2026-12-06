@@ -20,11 +20,12 @@ class ExperienceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PortfolioTheme.of(context);
+    final timeline = theme.settings.text('experienceLayout') != 'cards';
     return Container(
       padding: EdgeInsets.symmetric(vertical: theme.spacing, horizontal: 20),
       child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 1260 : 900),
+          constraints: BoxConstraints(maxWidth: wide || !timeline ? 1210 : 900),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -32,32 +33,55 @@ class ExperienceSection extends StatelessWidget {
                 title: section.text('title'),
                 description: section.text('description'),
               ),
-              const SizedBox(height: 60),
-              AnimationLimiter(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final item = _TimelineItem(
-                      exp: Experience.fromJson(items[index]),
-                      isLast: index == items.length - 1,
-                    );
-                    if (!theme.animated ||
-                        MediaQuery.disableAnimationsOf(context)) {
-                      return item;
-                    }
-                    return AnimationConfiguration.staggeredList(
-                      position: index,
-                      duration: theme.duration(600),
-                      child: SlideAnimation(
-                        verticalOffset: 60.0,
-                        child: FadeInAnimation(child: item),
-                      ),
+              const SizedBox(height: 32),
+              if (!timeline)
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final columns = bounds.maxWidth >= 760 ? 2 : 1;
+                    return Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        for (final value in items)
+                          SizedBox(
+                            width:
+                                (bounds.maxWidth - 14 * (columns - 1)) /
+                                columns,
+                            child: _TimelineItem(
+                              exp: Experience.fromJson(value),
+                              timeline: false,
+                            ),
+                          ),
+                      ],
                     );
                   },
+                )
+              else
+                AnimationLimiter(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = _TimelineItem(
+                        exp: Experience.fromJson(items[index]),
+                        isLast: index == items.length - 1,
+                      );
+                      if (!theme.animated ||
+                          MediaQuery.disableAnimationsOf(context)) {
+                        return item;
+                      }
+                      return AnimationConfiguration.staggeredList(
+                        position: index,
+                        duration: theme.duration(600),
+                        child: SlideAnimation(
+                          verticalOffset: 60.0,
+                          child: FadeInAnimation(child: item),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -69,7 +93,12 @@ class ExperienceSection extends StatelessWidget {
 class _TimelineItem extends StatelessWidget {
   final Experience exp;
   final bool isLast;
-  const _TimelineItem({required this.exp, this.isLast = false});
+  final bool timeline;
+  const _TimelineItem({
+    required this.exp,
+    this.isLast = false,
+    this.timeline = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -78,51 +107,51 @@ class _TimelineItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Timeline left column
-          Column(
-            children: [
-              // Glowing dot
-              Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.readable(theme.primary),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.primary.withValues(alpha: 0.5),
-                      blurRadius: 12,
-                      spreadRadius: 3,
-                    ),
-                  ],
+          if (timeline)
+            Column(
+              children: [
+                // Glowing dot
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: theme.readable(theme.primary),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primary.withValues(alpha: 0.5),
+                        blurRadius: 12,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          theme.primary.withValues(alpha: 0.8),
-                          theme.accent.withValues(alpha: 0.2),
-                        ],
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            theme.primary.withValues(alpha: 0.8),
+                            theme.accent.withValues(alpha: 0.2),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 24),
+              ],
+            ),
+          if (timeline) const SizedBox(width: 16),
           // Card content
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 40),
+              padding: EdgeInsets.only(bottom: timeline ? 22 : 0),
               child: GlassContainer(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(23),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

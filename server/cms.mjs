@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { HttpError, connect } from './supabase.mjs';
-import { emailPattern, idPattern, mediaReferences, publicContent, validateContent } from '../web/cms/schema.mjs';
+import { emailPattern, idPattern, mediaReferences, normalizeContent, publicContent, validateContent } from './schema.mjs';
 
 const defaultContent = JSON.parse(await readFile(new URL('../assets/portfolio.json', import.meta.url), 'utf8'));
 const settings = process.env;
@@ -228,7 +228,7 @@ async function adminRoute({ req, res, route, url, client, user }) {
   const { method } = req;
   if (route === 'content' && method === 'GET') {
     const state = one(await client.db('portfolio_state?select=revision,draft,draft_updated_at,published_id&id=eq.true'));
-    return send(res, 200, state);
+    return send(res, 200, { ...state, draft: normalizeContent(state.draft) });
   }
   if (route === 'content' && method === 'POST') {
     const input = await body(req);
@@ -247,7 +247,7 @@ async function adminRoute({ req, res, route, url, client, user }) {
     }
     const state = await client.db('rpc/portfolio_change', { method, body: { expected_revision: revision,
       operation: action, actor: user.id, content, target_version: version ?? null, media_refs: refs } });
-    return send(res, 200, state);
+    return send(res, 200, { ...state, draft: normalizeContent(state.draft) });
   }
   if (method === 'GET' && ['media', 'versions', 'enquiries'].includes(route)) {
     const offset = csv(url.searchParams.get('offset'), 1000000);
@@ -295,8 +295,7 @@ async function adminRoute({ req, res, route, url, client, user }) {
   fail(404, 'The route was not found.');
 }
 
-export function handler({ env = settings, client = connect(env), indexFile = new URL('../build/web/index.html', import.meta.url),
-  adminFile = new URL('../web/cms/index.html', import.meta.url) } = {}) {
+export function handler({ env = settings, client = connect(env), indexFile = new URL('../build/web/index.html', import.meta.url) } = {}) {
   return async (req, res, requestedRoute) => {
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -305,12 +304,17 @@ export function handler({ env = settings, client = connect(env), indexFile = new
       const canonical = new URL(env.SITE_URL || origin).origin;
       const [access, refresh] = cookieNames(origin).map(key => readCookie(req, key));
       const method = req.method === 'HEAD' ? 'GET' : req.method;
-      if (route === 'admin-page' && method === 'GET') {
-        const allowed = client && await admin(client, access, false);
-        if (!allowed && !(client && refresh)) return redirect(res, '/admin/login');
+      if (['admin-page', 'admin-auth-page'].includes(route) && method === 'GET') {
+        if (route === 'admin-page') {
+          const allowed = client && await admin(client, access, false);
+          if (!allowed && !(client && refresh)) return redirect(res, '/admin/login');
+          if (url.pathname.replace(/\/$/, '') === '/admin') return redirect(res, '/admin/dashboard');
+        }
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-        res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
-        return send(res, 200, await readFile(adminFile, 'utf8'), 'text/html; charset=utf-8');
+        res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://fonts.gstatic.com; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        const html = await readFile(indexFile, 'utf8');
+        return send(res, 200, html.replace(/<!-- CMS_HEAD_START -->[\s\S]*?<!-- CMS_HEAD_END -->/,
+          '<title>Portfolio Studio</title><meta name="robots" content="noindex,nofollow">'), 'text/html; charset=utf-8');
       }
       if (!client && env.VERCEL) fail(503, 'Connect the Supabase project to use the CMS.');
       if (route === 'public' && method === 'GET') {
@@ -335,7 +339,7 @@ export function handler({ env = settings, client = connect(env), indexFile = new
         }
         const html = await readFile(indexFile, 'utf8');
         const metadata = head(snapshot.content, canonical, allowIndex);
-        const bootstrap = preview ? '' : `\n<script type="application/json" id="portfolio-snapshot">${scriptJson(snapshot)}</script>`;
+        const bootstrap = `\n<script type="application/json" id="portfolio-snapshot">${scriptJson(snapshot)}</script>`;
         return send(res, 200, html.replace(/<!-- CMS_HEAD_START -->[\s\S]*?<!-- CMS_HEAD_END -->/, () =>
           metadata + bootstrap), 'text/html; charset=utf-8', preview ? noCache : revalidate);
       }

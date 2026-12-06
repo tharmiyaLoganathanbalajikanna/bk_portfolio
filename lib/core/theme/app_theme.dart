@@ -21,7 +21,11 @@ class PortfolioTheme extends ThemeExtension<PortfolioTheme> {
   Color get card => color(isLight ? 'lightCard' : 'card');
   Color get heading => color(isLight ? 'lightHeading' : 'heading');
   Color get text => color(isLight ? 'lightText' : 'text');
-  Color get glass => isLight ? card : card.withValues(alpha: .34);
+  Color get glass => switch (settings.text('cardStyle')) {
+    'solid' => card,
+    'outlined' => background.withValues(alpha: .25),
+    _ => isLight ? card.withValues(alpha: .80) : card.withValues(alpha: .74),
+  };
   Color get border => heading.withValues(alpha: isLight ? .22 : .10);
   Color readable(Color color) {
     final base = background.computeLuminance();
@@ -47,6 +51,8 @@ class PortfolioTheme extends ThemeExtension<PortfolioTheme> {
   double get spacing => (settings['spacing'] as num).toDouble();
   double get lineHeight => (settings['lineHeight'] as num) / 100;
   bool get shadows => settings['shadow'] == true;
+  double get shadowIntensity =>
+      ((settings['shadowIntensity'] as num?) ?? 32) / 100;
   bool get gradient => settings['gradient'] == true;
   bool get animated => settings['animations'] == true;
   Duration duration([int original = 300]) => Duration(
@@ -86,7 +92,9 @@ class PortfolioTheme extends ThemeExtension<PortfolioTheme> {
         letterSpacing: spacing,
       );
       if (family == 'System') return style;
-      if (family == 'Georgia') return style.copyWith(fontFamily: family);
+      if (family == 'Georgia' || family == 'Courier New') {
+        return style.copyWith(fontFamily: family);
+      }
       return GoogleFonts.getFont(family, textStyle: style);
     }
 

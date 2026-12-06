@@ -43,8 +43,9 @@ export const themeFields = [
   ...Object.entries({ primary: 'Primary', secondary: 'Secondary', accent: 'Accent', background: 'Dark background',
     surface: 'Dark surface', card: 'Dark card', heading: 'Dark-mode headings', text: 'Dark-mode text',
     lightBackground: 'Light background', lightSurface: 'Light surface', lightCard: 'Light card',
-    lightHeading: 'Light-mode headings', lightText: 'Light-mode text' }).map(([key, label]) => f(key, label, 'color')),
-  f('font', 'Font family', 'select', ['original', 'Inter', 'Space Grotesk', 'Georgia', 'System']),
+    lightHeading: 'Light-mode headings', lightText: 'Light-mode text', glowStart: 'Gradient start',
+    glowEnd: 'Gradient end' }).map(([key, label]) => f(key, label, 'color')),
+  f('font', 'Font family', 'select', ['original', 'Inter', 'Space Grotesk', 'Georgia', 'Courier New', 'System']),
   f('fontScale', 'Base font size (%)', 'number', [80, 130]),
   f('headingScale', 'Heading size (%)', 'number', [70, 140]),
   f('headingWeight', 'Heading weight', 'select', ['400', '500', '600', '700', '800']),
@@ -53,29 +54,69 @@ export const themeFields = [
   f('button', 'Button style', 'select', ['gradient', 'solid', 'outline']),
   f('radius', 'Corner radius (px)', 'number', [0, 48]),
   f('shadow', 'Card shadows', toggle), f('spacing', 'Section spacing (px)', 'number', [24, 140]),
+  f('shadowIntensity', 'Shadow intensity (%)', 'number', [0, 100]),
+  f('cardStyle', 'Card treatment', 'select', ['glass', 'outlined', 'solid']),
   f('navbar', 'Navigation style', 'select', ['glass', 'solid', 'minimal']),
-  f('hero', 'Hero layout', 'select', ['original', 'centered', 'split']),
+  f('navPosition', 'Navigation position', 'select', ['top', 'sidebar']),
+  f('hero', 'Hero layout', 'select', ['original', 'centered', 'split', 'full width']),
+  f('siteLayout', 'Portfolio layout', 'select', ['bento', 'classic', 'sidebar']),
+  f('projectLayout', 'Projects display', 'select', ['bento', 'grid', 'list']),
+  f('experienceLayout', 'Experience display', 'select', ['timeline', 'cards']),
+  f('skillsLayout', 'Skills display', 'select', ['categorized', 'grid']),
   f('mobileColumns', 'Mobile project columns', 'number', [1, 2]),
   f('tabletColumns', 'Tablet project columns', 'number', [1, 3]),
   f('desktopColumns', 'Desktop project columns', 'number', [1, 4]),
-  f('gradient', 'Background glow', toggle), f('animations', 'Animations', toggle),
+  f('gradient', 'Background glow', toggle),
+  f('pattern', 'Background pattern', 'select', ['none', 'grid', 'dots']),
+  f('animations', 'Animations', toggle),
   f('duration', 'Transition duration (ms)', 'number', [100, 1000]), f('logo', 'Website logo', image),
 ];
 export const defaultTheme = {
-  mode: 'dark', primary: '#4f8cff', secondary: '#4fd1ff', accent: '#8b5cf6', background: '#070b14',
-  surface: '#101827', card: '#162032', heading: '#ffffff', text: '#b4c1d3',
+  mode: 'dark', primary: '#a9a2ff', secondary: '#8bdbff', accent: '#e6b5ff', background: '#0b0f20',
+  surface: '#131a2e', card: '#192139', heading: '#f7f7ff', text: '#b7bed7',
   lightBackground: '#f5f8ff', lightSurface: '#e9effa', lightCard: '#ffffff', lightHeading: '#142139', lightText: '#384963',
   font: 'original', fontScale: 100, headingScale: 100, headingWeight: '700', bodyWeight: '400', lineHeight: 160,
-  button: 'gradient', radius: 24, shadow: true, spacing: 100, navbar: 'glass', hero: 'original',
+  button: 'solid', radius: 24, shadow: true, shadowIntensity: 32, spacing: 76, cardStyle: 'glass',
+  navbar: 'glass', navPosition: 'top', hero: 'split', siteLayout: 'bento',
+  projectLayout: 'bento', experienceLayout: 'timeline', skillsLayout: 'categorized',
+  glowStart: '#4942a3', glowEnd: '#58337b', pattern: 'grid',
   mobileColumns: 1, tabletColumns: 2, desktopColumns: 3, gradient: true, animations: true, duration: 300, logo: '',
 };
 export const presets = {
-  Aurora: {},
-  Editorial: { mode: 'light', font: 'Georgia', primary: '#254d48', secondary: '#367c6e', accent: '#775631',
-    lightBackground: '#f8f5ed', lightCard: '#fffcf5', button: 'solid', radius: 8, gradient: false, navbar: 'solid' },
-  Minimal: { mode: 'system', font: 'Inter', primary: '#4768dc', secondary: '#6079d5', gradient: false,
-    shadow: false, radius: 12, spacing: 76, button: 'outline', hero: 'centered', navbar: 'minimal' },
+  'Minimal Professional': { mode: 'light', font: 'Inter', primary: '#1748ba', secondary: '#22518f', accent: '#4963a3',
+    lightBackground: '#fafbfe', lightSurface: '#eef2fa', lightCard: '#ffffff', lightHeading: '#101a30', lightText: '#42506a',
+    radius: 12, spacing: 92, cardStyle: 'outlined', shadow: false, navbar: 'minimal',
+    gradient: false, pattern: 'none', hero: 'centered', siteLayout: 'classic', projectLayout: 'list', skillsLayout: 'grid' },
+  'Luxury Dark': { font: 'Georgia', primary: '#e6c687', secondary: '#d1b69a', accent: '#f2d6a7',
+    background: '#11100e', surface: '#191714', card: '#221e19', heading: '#fbf4e8', text: '#d0c6b8',
+    glowStart: '#57462b', glowEnd: '#3c2b1d', radius: 10, spacing: 108, shadowIntensity: 54,
+    cardStyle: 'outlined', button: 'outline', navbar: 'minimal', hero: 'centered', pattern: 'none',
+    siteLayout: 'classic', projectLayout: 'grid' },
+  'Modern Bento': {},
+  'Developer Studio': { font: 'Courier New', primary: '#87e9af', secondary: '#9fdeeb', accent: '#d3ef8c',
+    background: '#080f13', surface: '#101c22', card: '#13242a', heading: '#ecfff2', text: '#acc9be',
+    glowStart: '#194938', glowEnd: '#12404b', radius: 8, spacing: 62, shadow: false, cardStyle: 'outlined',
+    navbar: 'solid', navPosition: 'sidebar', siteLayout: 'sidebar', projectLayout: 'list', pattern: 'dots' },
+  'Creative Gradient': { font: 'Space Grotesk', primary: '#d4b4ff', secondary: '#89d6ff', accent: '#ffb9e2',
+    background: '#15102c', card: '#251a48', surface: '#1d153a', heading: '#fcf6ff', text: '#d5c8ed',
+    glowStart: '#7543d9', glowEnd: '#1e68a6', radius: 32, spacing: 90, button: 'gradient', hero: 'full width', pattern: 'dots' },
+  'Corporate Professional': { mode: 'light', font: 'System', primary: '#123e61', secondary: '#006770', accent: '#1c688b',
+    lightBackground: '#f0f5fa', lightSurface: '#e5eef6', lightCard: '#ffffff', lightHeading: '#152b40', lightText: '#3b526b',
+    radius: 16, spacing: 68, cardStyle: 'solid', shadowIntensity: 18, navbar: 'solid', gradient: false,
+    pattern: 'none', siteLayout: 'classic', projectLayout: 'grid', experienceLayout: 'cards' },
 };
+
+const addedThemeFields = ['shadowIntensity', 'cardStyle', 'navPosition', 'siteLayout', 'projectLayout',
+  'experienceLayout', 'skillsLayout', 'glowStart', 'glowEnd', 'pattern'];
+
+export function normalizeTheme(theme) {
+  return { ...Object.fromEntries(addedThemeFields.map(key => [key, defaultTheme[key]])), ...theme };
+}
+
+export function normalizeContent(content) {
+  return { ...content, theme: normalizeTheme(content.theme),
+    savedThemes: (content.savedThemes ?? []).map(item => ({ ...item, theme: normalizeTheme(item.theme) })) };
+}
 
 export const idPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const mediaPattern = new RegExp(`^/media/(${idPattern})$`);
@@ -128,7 +169,7 @@ export function validateContent(input) {
   if (!input || input.schemaVersion !== 1) invalid('content format');
   const output = { schemaVersion: 1 };
   for (const [key, descriptors] of Object.entries(single)) output[key] = record(input[key], descriptors);
-  output.theme = record(input.theme, themeFields);
+  output.theme = record(normalizeTheme(input.theme), themeFields);
   const savedThemes = input.savedThemes ?? [];
   if (!Array.isArray(savedThemes) || savedThemes.length > 20) invalid('saved themes');
   const themeNames = new Set();
@@ -136,7 +177,7 @@ export function validateContent(input) {
     const name = validateField(item?.name, f('name', 'Theme name'));
     if (!name || name.length > 70 || themeNames.has(name)) invalid('theme name');
     themeNames.add(name);
-    return { name, theme: record(item.theme, themeFields) };
+    return { name, theme: record(normalizeTheme(item.theme), themeFields) };
   });
   if (!output.profile.name || !output.seo.title) invalid('name and page title');
   if (!Array.isArray(input.sections) || input.sections.length !== Object.keys(sections).length) invalid('sections');
@@ -187,7 +228,8 @@ export function mediaReferences(content) {
   return refs;
 }
 
-export function publicContent(content) {
+export function publicContent(source) {
+  const content = normalizeContent(source);
   const active = new Set(content.sections.filter(section => section.visible).map(section => section.id));
   const { savedThemes, ...output } = content;
   const dependencies = { stats: 'about', skillCategories: 'skills', socials: 'footer' };

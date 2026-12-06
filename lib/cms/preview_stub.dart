@@ -1,6 +1,7 @@
 import 'content.dart';
 
 PortfolioContent? initialWebContent() => null;
-
-void Function() listenForPreview(void Function(PortfolioContent) onUpdate) =>
-    () {};
+Uri configureWebRouting() => Uri.base;
+String? readStudioTheme() => null;
+void saveStudioTheme(String mode) {}
+void Function() warnAboutUnsavedDraft(bool Function() dirty) => () {};

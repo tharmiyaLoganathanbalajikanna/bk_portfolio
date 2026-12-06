@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 
@@ -44,7 +43,7 @@ class _GlassContainerState extends State<GlassContainer> {
         curve: Curves.easeOutCubic,
         transform: Matrix4.translationValues(
           0,
-          effects && _isHovered ? -8 : 0,
+          effects && _isHovered ? -4 : 0,
           0,
         ),
         width: widget.width,
@@ -52,12 +51,14 @@ class _GlassContainerState extends State<GlassContainer> {
         margin: widget.margin,
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: !theme.shadows
+          boxShadow: !theme.shadows || theme.shadowIntensity == 0
               ? []
               : _isHovered
               ? [
                   BoxShadow(
-                    color: theme.primary.withValues(alpha: .3),
+                    color: theme.primary.withValues(
+                      alpha: theme.shadowIntensity * .56,
+                    ),
                     blurRadius: 30,
                     spreadRadius: 2,
                     offset: const Offset(0, 10),
@@ -65,26 +66,22 @@ class _GlassContainerState extends State<GlassContainer> {
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: .2),
+                    color: Colors.black.withValues(
+                      alpha: theme.shadowIntensity * .6,
+                    ),
                     blurRadius: 15,
                     offset: const Offset(0, 8),
                   ),
                 ],
         ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0),
-            child: Container(
-              padding: widget.padding,
-              decoration: BoxDecoration(
-                color: theme.glass,
-                borderRadius: radius,
-                border: Border.all(color: theme.border, width: 1.0),
-              ),
-              child: widget.child,
-            ),
+        child: Container(
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: theme.glass,
+            borderRadius: radius,
+            border: Border.all(color: theme.border),
           ),
+          child: widget.child,
         ),
       ),
     );

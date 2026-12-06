@@ -6,14 +6,15 @@
   "outputDirectory": "build/web",
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "{assets/portfolio.json,build/web/index.html,web/cms/index.html,web/cms/schema.mjs}"
+      "includeFiles": "{assets/portfolio.json,build/web/index.html,server/schema.mjs}"
     }
   },
   "rewrites": [
     { "source": "/", "destination": "/api/index?route=page" },
     { "source": "/admin/preview", "destination": "/api/index?route=preview-page" },
     { "source": "/admin", "destination": "/api/index?route=admin-page" },
-    { "source": "/admin/:page(login|forgot|reset)", "destination": "/cms/index.html" },
+    { "source": "/admin/:page(login|forgot|reset)", "destination": "/api/index?route=admin-auth-page" },
+    { "source": "/admin/:path*", "destination": "/api/index?route=admin-page" },
     { "source": "/api/cms/:path*", "destination": "/api/index?route=:path*" },
     { "source": "/media/:id", "destination": "/api/index?route=media/:id" },
     { "source": "/robots.txt", "destination": "/api/index?route=robots.txt" },

@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'dart:js_interop';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:web/web.dart' as web;
 import 'content.dart';
 
@@ -7,21 +7,31 @@ PortfolioContent? initialWebContent() {
   final snapshot = web.document
       .getElementById('portfolio-snapshot')
       ?.textContent;
-  if (snapshot == null || snapshot.isEmpty) return null;
-  return PortfolioContent.fromSnapshot(snapshot);
+  return snapshot == null || snapshot.isEmpty
+      ? null
+      : PortfolioContent.fromSnapshot(snapshot);
 }
 
-void Function() listenForPreview(void Function(PortfolioContent) onUpdate) {
+Uri configureWebRouting() {
+  final initial = Uri.base;
+  if (initial.path == '/admin/reset' && initial.hasQuery) {
+    web.window.history.replaceState(null, '', '/admin/reset');
+  }
+  usePathUrlStrategy();
+  return initial;
+}
+
+String? readStudioTheme() =>
+    web.window.localStorage.getItem('portfolio-admin-theme');
+void saveStudioTheme(String mode) =>
+    web.window.localStorage.setItem('portfolio-admin-theme', mode);
+
+void Function() warnAboutUnsavedDraft(bool Function() dirty) {
   final listener = ((web.Event event) {
-    final detail = (event as web.CustomEvent).detail;
-    if (detail == null || !detail.typeofEquals('string')) return;
-    final input = jsonDecode((detail as JSString).toDart) as Json;
-    if (input['schemaVersion'] == 1) onUpdate(PortfolioContent(input));
+    if (!dirty()) return;
+    event.preventDefault();
+    (event as web.BeforeUnloadEvent).returnValue = '';
   }).toJS;
-  web.window.addEventListener('portfolio-preview', listener);
-  web.window.parent?.postMessage(
-    'portfolio-ready'.toJS,
-    web.window.location.origin.toJS,
-  );
-  return () => web.window.removeEventListener('portfolio-preview', listener);
+  web.window.addEventListener('beforeunload', listener);
+  return () => web.window.removeEventListener('beforeunload', listener);
 }

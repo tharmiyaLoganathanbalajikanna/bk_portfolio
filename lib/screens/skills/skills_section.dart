@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../cms/content.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/section_heading.dart';
+import '../../widgets/glass_container.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 class SkillsSection extends StatelessWidget {
@@ -18,6 +19,15 @@ class SkillsSection extends StatelessWidget {
     final theme = PortfolioTheme.of(context);
     final skills = content.visible('skills');
     final categories = content.visible('skillCategories');
+    final allowedCategories = categories.map((item) => item.text('id')).toSet();
+    final visibleSkills = skills
+        .where(
+          (item) =>
+              item.text('category').isEmpty ||
+              allowedCategories.contains(item.text('category')),
+        )
+        .toList();
+    final grid = theme.settings.text('skillsLayout') == 'grid';
     Widget pills(String category) {
       final children = [
         for (final item in skills.where(
@@ -55,21 +65,48 @@ class SkillsSection extends StatelessWidget {
                 title: section.text('title'),
                 description: section.text('description'),
               ),
-              const SizedBox(height: 52),
-              pills(''),
-              for (final category in categories.where(
-                (category) => skills.any(
-                  (item) => item.text('category') == category.text('id'),
-                ),
-              )) ...[
-                const SizedBox(height: 24),
-                Text(
-                  category.text('name'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 16),
-                pills(category.text('id')),
-              ],
+              const SizedBox(height: 28),
+              if (grid)
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final columns = (bounds.maxWidth / 156).floor().clamp(1, 6);
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final skill in visibleSkills)
+                          SizedBox(
+                            width:
+                                (bounds.maxWidth - (columns - 1) * 10) /
+                                columns,
+                            child: GlassContainer(
+                              padding: const EdgeInsets.all(15),
+                              child: Text(
+                                skill.text('name'),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                )
+              else
+                pills(''),
+              if (!grid)
+                for (final category in categories.where(
+                  (category) => skills.any(
+                    (item) => item.text('category') == category.text('id'),
+                  ),
+                )) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    category.text('name'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  pills(category.text('id')),
+                ],
             ],
           ),
         ),

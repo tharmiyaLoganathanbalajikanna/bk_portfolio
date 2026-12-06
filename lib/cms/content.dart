@@ -4,9 +4,10 @@ import 'package:http/http.dart' as http;
 typedef Json = Map<String, dynamic>;
 
 class PortfolioContent {
-  const PortfolioContent(this.data, {this.connected = false});
+  const PortfolioContent(this.data, {this.connected = false, this.version});
   final Json data;
   final bool connected;
+  final Object? version;
 
   Json group(String key) => data[key] as Json;
   List<Json> rows(String key) => List<Json>.from(data[key] as List);
@@ -18,6 +19,7 @@ class PortfolioContent {
     return PortfolioContent(
       snapshot['content'] as Json,
       connected: snapshot['connected'] == true,
+      version: (snapshot['version'] as Json?)?['id'],
     );
   }
 

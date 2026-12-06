@@ -1,18 +1,29 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:responsive_framework/responsive_framework.dart';
+import 'admin/studio_app.dart';
 import 'cms/content.dart';
 import 'cms/preview.dart';
 import 'core/constants/breakpoints.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/home/home_screen.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final initial = configureWebRouting();
+  final path = initial.path.replaceFirst(RegExp(r'/$'), '');
+  final admin =
+      (path == '/admin' || path.startsWith('/admin/')) &&
+      path != '/admin/preview';
+  runApp(
+    admin ? StudioApp(initialUri: initial.replace(path: path)) : const MyApp(),
+  );
+}
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key, this.initialContent});
   final PortfolioContent? initialContent;
-
   @override
   State<MyApp> createState() => _MyAppState();
 }
@@ -20,45 +31,41 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   PortfolioContent? _content;
   bool _failed = false;
-  bool _live = false;
   bool _preview = false;
-  VoidCallback? _stopPreview;
+  Timer? _refresh;
 
   @override
   void initState() {
     super.initState();
     _content = widget.initialContent ?? initialWebContent();
-    _live = _content?.connected ?? false;
-    if (_content != null) return;
     _preview =
         kIsWeb &&
         Uri.base.path.replaceFirst(RegExp(r'/$'), '') == '/admin/preview';
-    if (_preview) {
-      _stopPreview = listenForPreview((draft) {
-        if (mounted) setState(() => _content = draft);
-      });
+    if (widget.initialContent != null) return;
+    if (_content == null) _load();
+    if (!_preview && kIsWeb) {
+      _refresh = Timer.periodic(const Duration(seconds: 60), (_) => _load());
     }
-    _load();
   }
 
   Future<void> _load() async {
-    setState(() => _failed = false);
+    if (_failed) setState(() => _failed = false);
     try {
       final content = await PortfolioContent.load(preview: _preview);
-      if (mounted) {
-        setState(() {
-          if (!_preview || _content == null) _content = content;
-          _live = content.connected;
-        });
+      if (mounted &&
+          (_content == null ||
+              content.version != _content?.version ||
+              content.connected != _content?.connected)) {
+        setState(() => _content = content);
       }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && _content == null) setState(() => _failed = true);
     }
   }
 
   @override
   void dispose() {
-    _stopPreview?.call();
+    _refresh?.cancel();
     super.dispose();
   }
 
@@ -102,28 +109,11 @@ class _MyAppState extends State<MyApp> {
       },
       builder: (context, child) => ResponsiveBreakpoints.builder(
         child: child!,
-        breakpoints: const [
-          Breakpoint(start: 0, end: AppBreakpoints.mobile, name: MOBILE),
-          Breakpoint(
-            start: AppBreakpoints.mobile + 1,
-            end: AppBreakpoints.tablet,
-            name: TABLET,
-          ),
-          Breakpoint(
-            start: AppBreakpoints.tablet + 1,
-            end: AppBreakpoints.laptop,
-            name: 'LAPTOP',
-          ),
-          Breakpoint(
-            start: AppBreakpoints.laptop + 1,
-            end: AppBreakpoints.desktop,
-            name: DESKTOP,
-          ),
-        ],
+        breakpoints: AppBreakpoints.ranges,
       ),
       home: HomeScreen(
         content: content,
-        live: _live && !_preview,
+        live: content.connected && !_preview,
         preview: _preview,
       ),
     );

@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { handler } from '../server/cms.mjs';
 import { HttpError } from '../server/supabase.mjs';
-import { mediaReferences } from '../web/cms/schema.mjs';
+import { mediaReferences } from '../server/schema.mjs';
 
 export const seed = JSON.parse(await readFile(new URL('../assets/portfolio.json', import.meta.url), 'utf8'));
 export const adminId = '00000000-0000-4000-8000-000000000001';

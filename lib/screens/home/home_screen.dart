@@ -7,6 +7,7 @@ import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/portfolio_media.dart';
 import '../../widgets/section_heading.dart';
+import '../../widgets/scroll_reveal.dart';
 import '../about/about_section.dart';
 import '../contact/contact_section.dart';
 import '../experience/experience_section.dart';
@@ -65,101 +66,148 @@ class _HomeScreenState extends State<HomeScreen> {
               item.text('target').isEmpty || ids.contains(item.text('target')),
         )
         .toList();
+
+    final width = MediaQuery.sizeOf(context).width;
+    final sidebar =
+        width >= 1050 &&
+        (theme.settings.text('navPosition') == 'sidebar' ||
+            theme.settings.text('siteLayout') == 'sidebar');
     final collapsed =
-        MediaQuery.sizeOf(context).width < 900 ||
+        width < 860 ||
         nav.length > 7 ||
         nav.any((item) => item.text('label').length > 18);
     final navbar = theme.settings.text('navbar');
     final logo = theme.settings.text('logo');
+    final brand = Text(
+      content.group('profile').text('brand'),
+      style: Theme.of(
+        context,
+      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+    );
+    final mark = logo.isEmpty
+        ? brand
+        : SizedBox(
+            width: 100,
+            height: 38,
+            child: PortfolioImage(
+              logo,
+              label: 'Website logo',
+              fit: BoxFit.contain,
+            ),
+          );
+    const barHeight = 62.0;
+    final navLinks = [
+      for (final item in nav)
+        TextButton(
+          onPressed: () => _navigate(item),
+          child: Text(
+            item.text('label'),
+            style: TextStyle(color: theme.heading, fontWeight: FontWeight.w500),
+          ),
+        ),
+    ];
+    final menu = _PortfolioDrawer(items: nav, onNavigate: _navigate);
     final bar = AppBar(
+      toolbarHeight: barHeight,
       backgroundColor: navbar == 'solid'
           ? theme.surface
-          : theme.background.withValues(alpha: navbar == 'glass' ? .60 : .90),
+          : theme.background.withValues(alpha: navbar == 'glass' ? .73 : .92),
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: theme.heading,
-      title: Padding(
-        padding: const EdgeInsets.only(left: 20),
-        child: logo.isEmpty
-            ? Text(
-                content.group('profile').text('brand'),
-                style: Theme.of(context).textTheme.titleLarge,
-              )
-            : SizedBox(
-                width: 106,
-                height: 48,
-                child: PortfolioImage(
-                  logo,
-                  label: 'Website logo',
-                  fit: BoxFit.contain,
-                ),
-              ),
+      title: mark,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Divider(height: 1, color: theme.border),
       ),
-      actions: collapsed
+      actions: collapsed ? null : [...navLinks, const SizedBox(width: 14)],
+    );
+    final body = AuroraBackground(
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            if (!sidebar) const SizedBox(height: barHeight + 1),
+            for (final section in sections)
+              _layout(
+                section,
+                responsive,
+                ids.contains('contact') ? () => _scroll('contact') : null,
+                ids.contains('projects') ? () => _scroll('projects') : null,
+              ),
+          ],
+        ),
+      ),
+    );
+    return Scaffold(
+      extendBodyBehindAppBar: !sidebar,
+      appBar: sidebar
           ? null
-          : [
-              for (final item in nav)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: TextButton(
-                    onPressed: () => _navigate(item),
-                    child: Text(
-                      item.text('label'),
-                      style: TextStyle(color: theme.text),
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(barHeight + 1),
+              child: navbar == 'glass'
+                  ? ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                        child: bar,
+                      ),
+                    )
+                  : bar,
+            ),
+      drawer: !sidebar && collapsed && nav.isNotEmpty
+          ? Drawer(
+              backgroundColor: theme.surface,
+              child: SafeArea(child: menu),
+            )
+          : null,
+      body: sidebar
+          ? Row(
+              children: [
+                SizedBox(
+                  width: 210,
+                  child: Material(
+                    color: theme.surface,
+                    shape: Border(right: BorderSide(color: theme.border)),
+                    child: SafeArea(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 22, 16, 16),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: mark,
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              children: [
+                                for (final item in nav)
+                                  ListTile(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    title: Text(item.text('label')),
+                                    trailing: const Icon(
+                                      Icons.arrow_outward,
+                                      size: 15,
+                                    ),
+                                    onTap: () => _navigate(item),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              const SizedBox(width: 35),
-            ],
-    );
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(70),
-        child: navbar == 'glass'
-            ? ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                  child: bar,
-                ),
-              )
-            : bar,
-      ),
-      drawer: !collapsed || nav.isEmpty
-          ? null
-          : Drawer(
-              backgroundColor: theme.surface,
-              child: SafeArea(
-                child: ListView(
-                  children: [
-                    const ListTile(title: Text('Navigation')),
-                    for (final item in nav)
-                      ListTile(
-                        title: Text(item.text('label')),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          _navigate(item);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-      body: AuroraBackground(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 70),
-              for (final section in sections)
-                _layout(
-                  section,
-                  responsive,
-                  ids.contains('contact') ? () => _scroll('contact') : null,
-                ),
-            ],
-          ),
-        ),
-      ),
+                Expanded(child: body),
+              ],
+            )
+          : body,
     );
   }
 
@@ -167,6 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Json section,
     ResponsiveBreakpointsData responsive,
     VoidCallback? contact,
+    VoidCallback? work,
   ) {
     final content = widget.content;
     final id = section.text('id');
@@ -184,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: content,
         section: section,
         onContact: contact,
+        onWork: work,
         centered: layout == 'centered',
       ),
       'about' => AboutSection(content: content, section: section),
@@ -220,10 +270,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   : 760,
             'centered' => 940,
             'wide' => 1440,
-            _ => double.infinity,
+            _ => themeLayoutWidth(context, id),
           },
         ),
-        child: SectionPresentation(layout: layout, child: child),
+        child: SectionPresentation(
+          layout: layout,
+          child: ScrollReveal(
+            key: ValueKey(id),
+            enabled: id != 'hero' && !widget.preview,
+            child: child,
+          ),
+        ),
       ),
     );
   }
@@ -296,7 +353,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final content = widget.content;
     final theme = PortfolioTheme.of(context);
     final footer = content.group('footer');
-    final email = content.group('contact').text('email');
+    final hasContact = content
+        .visible('sections')
+        .any((section) => section.text('id') == 'contact');
+    final email = hasContact ? content.group('contact').text('email') : '';
     final resume = content.group('profile').text('resume');
     return Container(
       width: double.infinity,
@@ -352,4 +412,30 @@ class _HomeScreenState extends State<HomeScreen> {
       style: TextStyle(color: PortfolioTheme.of(context).heading),
     ),
   );
+}
+
+class _PortfolioDrawer extends StatelessWidget {
+  const _PortfolioDrawer({required this.items, required this.onNavigate});
+  final List<Json> items;
+  final ValueChanged<Json> onNavigate;
+  @override
+  Widget build(BuildContext context) => ListView(
+    children: [
+      const ListTile(title: Text('Navigation')),
+      for (final item in items)
+        ListTile(
+          title: Text(item.text('label')),
+          onTap: () {
+            Navigator.of(context).pop();
+            onNavigate(item);
+          },
+        ),
+    ],
+  );
+}
+
+double themeLayoutWidth(BuildContext context, String section) {
+  final layout = PortfolioTheme.of(context).settings.text('siteLayout');
+  if (section == 'hero' || section == 'footer') return double.infinity;
+  return layout == 'classic' ? 1090 : 1440;
 }

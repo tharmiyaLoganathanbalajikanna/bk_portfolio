@@ -24,7 +24,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(MyApp(initialContent: content()));
       await tester.pumpAndSettle();
-      expect(find.text('BALAJI KANNA T L'), findsOneWidget);
+      expect(find.text('Balaji Kanna T L'), findsOneWidget);
       expect(find.text('Veromatic'), findsWidgets);
       expect(find.text('Download Resume'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -53,7 +53,7 @@ void main() {
     expect(find.text('About Me'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Selected projects')).dy,
-      lessThan(tester.getTopLeft(find.text('BALAJI KANNA T L')).dy),
+      lessThan(tester.getTopLeft(find.text('Balaji Kanna T L')).dy),
     );
     final context = tester.element(find.byType(HomeScreen));
     expect(Theme.of(context).brightness, Brightness.light);

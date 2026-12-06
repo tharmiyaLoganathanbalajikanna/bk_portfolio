@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { testServer, seed, contactId } from './cms_fixture.mjs';
 import { head, mediaType } from '../server/cms.mjs';
-import { publicContent, validateContent } from '../web/cms/schema.mjs';
+import { defaultTheme, normalizeTheme, presets, publicContent, validateContent } from '../server/schema.mjs';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jMCgAAAAASUVORK5CYII=', 'base64');
 const pdf = Buffer.from('%PDF-1.7\nDocument\n%%EOF');
@@ -36,6 +36,33 @@ test('existing content validates and only visible collections are exposed', () =
   assert.equal(publicContent(draft).skills.length, 13);
   draft.projects[0].demo = 'ftp://example.com';
   assert.throws(() => validateContent(draft), /Live demo/);
+});
+
+test('the six Flutter presets validate and legacy appearance settings are retained', () => {
+  assert.equal(Object.keys(presets).length, 6);
+  for (const [name, preset] of Object.entries(presets)) {
+    const theme = { ...defaultTheme, ...preset };
+    const draft = validateContent({ ...seed, theme, savedThemes: [{ name, theme }] });
+    assert.deepEqual(draft.theme, theme);
+    assert.equal(draft.savedThemes[0].name, name);
+    assert.equal(publicContent(draft).savedThemes, undefined);
+  }
+  const old = { ...seed.theme, primary: '#007766' };
+  for (const key of ['shadowIntensity', 'siteLayout', 'projectLayout', 'glowStart']) delete old[key];
+  assert.equal(normalizeTheme(old).primary, '#007766');
+  assert.equal(normalizeTheme(old).projectLayout, 'bento');
+});
+
+test('all protected Flutter routes use the no-index app shell and auth routes remain reachable', async t => {
+  const { request, login } = await suite(t);
+  assert.equal((await request('admin-page')).status, 303);
+  const auth = await request('admin-auth-page', { as: 'public' });
+  assert.equal(auth.status, 200);
+  assert.match(await auth.text(), /flutter_bootstrap\.js/);
+  await login();
+  const admin = await request('admin-page');
+  assert.equal(admin.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.match(await admin.text(), /<title>Portfolio Studio<\/title>/);
 });
 
 test('admin routes enforce session, allowlist, origin and secure cookie attributes', async t => {
@@ -74,7 +101,7 @@ test('draft CRUD, theme, section order, publish, conflict, discard and restore',
   draft.theme.mode = 'light';
   draft.theme.radius = 14;
   draft.sections.find(row => row.id === 'about').visible = false;
-  draft.sections.unshift(draft.sections.splice(3, 1)[0]);
+  draft.sections.unshift(draft.sections.splice(draft.sections.findIndex(section => section.id === 'projects'), 1)[0]);
   const change = (action, revision, version) => request('admin/content', { method: 'POST',
     data: { action, revision, version, content: draft } });
   assert.equal((await change('save', 1)).status, 200);
